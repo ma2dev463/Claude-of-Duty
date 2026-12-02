@@ -95,7 +95,7 @@ export class PauseMenu {
       this.ctx.config.invertY = false;
       this.setQuality('medium');
     });
-    el('div', 'hint', inner, 'ESC RESUME · WASD MOVE · SHIFT SPRINT · R RELOAD · F USE · GRAPHICS CHANGE RESTARTS');
+    el('div', 'hint', inner, 'ESC RESUME · WASD MOVE · SHIFT SPRINT · SPACE JUMP/WALL JUMP · R RELOAD · F USE · GRAPHICS CHANGE RESTARTS');
 
     this.open = false;
     this.shown = 0;
