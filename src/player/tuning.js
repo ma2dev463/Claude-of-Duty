@@ -88,15 +88,6 @@ export const MOVE = {
   sprintForwardDot: 0.55,
   sprintStartDelay: 0.05,
 
-  wallJump: {
-    probeDistance: 0.78,
-    verticalScale: 1.06,
-    push: 5.2,
-    momentumCarry: 0.42,
-    cooldown: 0.16,
-    maxPerAir: 2,
-  },
-
   slide: {
     entrySpeed: 8.84,
     /** Never slower than this on entry, so a slide always feels like a burst. */
