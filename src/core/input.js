@@ -12,6 +12,7 @@ export const ACTIONS = {
   left: ['KeyA', 'ArrowLeft'],
   right: ['KeyD', 'ArrowRight'],
   jump: ['Space'],
+  grapple: ['KeyH'], // parkour grapple; H avoids the existing movement/combat bindings
   crouch: ['ControlLeft', 'KeyC'],
   prone: ['KeyZ'],
   sprint: ['ShiftLeft'],
