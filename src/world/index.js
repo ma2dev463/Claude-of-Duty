@@ -20,7 +20,7 @@ import {
  * WORLD — level geometry, the modular building kit, props, set dressing and
  * static collision.
  *
- * A ~120 x 120 m Middle-Eastern market street: one main street with a plaza,
+ * A ~150 x 150 m Middle-Eastern market district: one main street with a plaza,
  * flanking alleys, eighteen authored buildings, an arched gate and instanced
  * dressing. Five lightweight CC0 GLB city landmarks are preloaded during init
  * and included in the static collision BVH before gameplay starts.
@@ -149,8 +149,8 @@ export class WorldSystem {
       tag,
     }));
     this.bounds = new THREE.Box3(
-      new THREE.Vector3(-62, -2, -62),
-      new THREE.Vector3(62, 46, 62)
+      new THREE.Vector3(-80, -2, -80),
+      new THREE.Vector3(80, 46, 80)
     ).applyMatrix4(A.xform);
     this.stats = A.stats;
 
