@@ -138,7 +138,7 @@ export class RenderSystem {
     // Use the engine's frame delta (not GPU timer queries, which are not
     // consistently available in browsers). Ignore tab-switch/debugger hitches.
     this._baseRenderScale = q.renderScale;
-    this._dynamicResolution = this.qLevel === 0 && !cfg.deterministic;
+    this._dynamicResolution = this.qLevel <= 1 && !cfg.deterministic;
     this._dynamicFrameMs = 16.7;
     this._dynamicScaleFrames = 0;
 
