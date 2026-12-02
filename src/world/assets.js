@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const BASE = 'https://cdn.jsdelivr.net/gh/kayquer/kit-cidade-lowpoly@main/models/';
+const BASE = 'https://cdn.jsdelivr.net/gh/kayquer/kit-cidade-lowpoly@d9de7e25d476d8b8572971840b129c28a68e9cf7/models/';
 
 const LANDMARKS = [
   { file: 'residencial/predio_alto.glb', x: -38, z: 39, height: 25, yaw: 0.2 },
