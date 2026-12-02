@@ -8,7 +8,7 @@
  *   tactical sprint   275 u/s  -> 8.38 m/s
  *   crouch walk        80 u/s  -> 2.44 m/s
  *   prone              33 u/s  -> 1.01 m/s
- *   jump apex         ~39 u    -> 0.60 m   (with 800 u/s^2 -> ~20.6 m/s^2 gravity)
+ *   jump apex         ~0.82 m (tuned for freer rooftop traversal)
  *   slide burst       290 u/s  -> 8.84 m/s, ~0.9 s to bleed out
  *   stance change      ~0.2 s  crouch<->stand, ~0.75 s to/from prone
  *
@@ -20,7 +20,7 @@ import { UNITS } from '../core/config.js';
 import { DEG } from './springs.js';
 
 export const GRAVITY = UNITS.gravity; // negative
-export const JUMP_APEX = 0.6;
+export const JUMP_APEX = 0.82; // higher, more expressive traversal arc
 /** v = sqrt(2 g h) — solved from the apex so tuning the apex is meaningful. */
 export const JUMP_SPEED = Math.sqrt(2 * Math.abs(GRAVITY) * JUMP_APEX);
 
@@ -71,13 +71,13 @@ export const MOVE = {
   /** Extra braking when the stick is released entirely. */
   stopDecel: 30,
   /** Air control: a quarter of ground authority, and it cannot add speed. */
-  airAccelScale: 0.25,
-  airSpeedCap: 3.4,
+  airAccelScale: 0.42, // stronger mid-air steering for flow routes
+  airSpeedCap: 5.4, // preserve more momentum while redirecting in air
   terminalSpeed: 55,
 
   /** Grace windows that hide input/timing error. */
-  coyoteTime: 0.09,
-  jumpBuffer: 0.13,
+  coyoteTime: 0.12,
+  jumpBuffer: 0.16,
   jumpCooldown: 0.28,
 
   /** Tactical sprint is a double-tap of sprint, MWII style. */
@@ -87,6 +87,15 @@ export const MOVE = {
   /** How far off dead-ahead the stick may be before sprint drops. */
   sprintForwardDot: 0.55,
   sprintStartDelay: 0.05,
+
+  wallJump: {
+    probeDistance: 0.78,
+    verticalScale: 1.06,
+    push: 5.2,
+    momentumCarry: 0.42,
+    cooldown: 0.16,
+    maxPerAir: 2,
+  },
 
   slide: {
     entrySpeed: 8.84,
@@ -105,7 +114,7 @@ export const MOVE = {
     cooldown: 0.55,
     minSpeedToStart: 5.2,
     /** Steering authority while sliding — enough to curve, not to turn around. */
-    steer: 2.6,
+    steer: 3.3, // more readable curved slides
     /** Downhill acceleration keeps slides alive on ramps. */
     slopeAssist: 9.0,
   },
@@ -114,9 +123,9 @@ export const MOVE = {
     /** Anything up to this is stepped/vaulted without a rooted animation. */
     autoVaultMax: 0.72,
     minHeight: 0.34,
-    maxHeight: 1.85,
+    maxHeight: 2.15, // supports taller rooftop transitions
     /** Forward reach of the ledge probe from the capsule surface. */
-    reach: 0.62,
+    reach: 0.78, // more forgiving ledge grabs at speed
     /** How far past the lip we must find standable ground. */
     landDepth: 0.46,
     vaultTime: 0.34,
@@ -130,9 +139,9 @@ export const MOVE = {
      * purpose: it is the main thing that stops a staircase reading as a series
      * of vaultable ledges.
      */
-    proactiveDistance: 0.2,
+    proactiveDistance: 0.24,
     /** Extra reach per m/s of closing speed (seconds of travel, effectively). */
-    proactiveLookahead: 0.035,
+    proactiveLookahead: 0.045,
   },
 
   lean: {
@@ -160,10 +169,10 @@ export const CAMERA = {
    * nausea rather than weight.
    */
   bob: {
-    ampX: 0.0165,
-    ampY: 0.0115,
-    ampZ: 0.006,
-    roll: 0.42 * DEG,
+    ampX: 0.0125,
+    ampY: 0.009,
+    ampZ: 0.004,
+    roll: 0.25 * DEG,
     pitch: 0.16 * DEG,
     speedExp: 0.85,
     speedCap: 1.55,
@@ -184,7 +193,7 @@ export const CAMERA = {
     minSpeed: 2.2,
     /** Fall speed that produces a full-strength dip. */
     fullSpeed: 12.5,
-    dipImpulse: 2.35, // m/s into the dip spring
+    dipImpulse: 1.95, // m/s into the dip spring
     pitch: 3.4 * DEG,
     roll: 0.9 * DEG,
     freq: 3.05,
@@ -199,7 +208,7 @@ export const CAMERA = {
   roll: {
     strafe: 1.05 * DEG,
     yawRate: 0.055, // radians of roll per radian/second of yaw
-    yawRateMax: 1.5 * DEG,
+    yawRateMax: 2.2 * DEG,
     tau: 0.11,
     slide: 5.2 * DEG,
     air: 0.9 * DEG,
@@ -238,13 +247,13 @@ export const CAMERA = {
 
   fov: {
     /** Multipliers on config.fov. */
-    sprint: 1.055,
-    tacSprint: 1.1,
-    slide: 1.085,
+    sprint: 1.08,
+    tacSprint: 1.13,
+    slide: 1.12,
     air: 1.015,
     /** Time constants — ADS must be crisp, sprint can breathe. */
     adsTau: 0.052,
-    moveTau: 0.13,
+    moveTau: 0.105,
   },
 
   /** Camera never gets closer than this to a wall when leaning/mantling. */

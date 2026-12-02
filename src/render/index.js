@@ -138,7 +138,7 @@ export class RenderSystem {
     // Use the engine's frame delta (not GPU timer queries, which are not
     // consistently available in browsers). Ignore tab-switch/debugger hitches.
     this._baseRenderScale = q.renderScale;
-    this._dynamicResolution = this.qLevel === 0 && !cfg.deterministic;
+    this._dynamicResolution = this.qLevel <= 1 && !cfg.deterministic;
     this._dynamicFrameMs = 16.7;
     this._dynamicScaleFrames = 0;
 
@@ -219,7 +219,7 @@ export class RenderSystem {
     // afternoon. Daylight shots meter between -1 and -2.1, so this only ever
     // binds after dark.
     this.exposure.setLimits(-4.3, 20);
-    this.lut = createGradeLut('default');
+    this.lut = createGradeLut('hero');
     this.composite = createComposite(this.lut);
     this.viewComposite = createViewComposite();
     this.fxaa = q.taa ? null : createFxaa();

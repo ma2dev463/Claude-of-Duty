@@ -56,6 +56,13 @@ export class PauseMenu {
       return String(v | 0);
     });
 
+    // ---- camera motion --------------------------------------------------
+    this.motion = this._slider('Camera Motion', 0, 1.5, 0.05, (v) => {
+      this.ctx.config.cameraMotionScale = v;
+      this.ctx.events.emit('ui:setting', { key: 'cameraMotionScale', value: v });
+      return v.toFixed(2);
+    });
+
     // ---- invert look -----------------------------------------------------
     const invRow = this._row('Invert Look');
     const invSeg = el('div', 'ow-seg', invRow);
@@ -84,10 +91,11 @@ export class PauseMenu {
     reset.addEventListener('click', () => {
       this.sens.set(1);
       this.fov.set(80);
+      this.motion.set(0.85);
       this.ctx.config.invertY = false;
-      this.setQuality('ultra');
+      this.setQuality('medium');
     });
-    el('div', 'hint', inner, 'ESC RESUME · WASD MOVE · SHIFT SPRINT · R RELOAD · F USE');
+    el('div', 'hint', inner, 'ESC RESUME · WASD MOVE · SHIFT SPRINT · SPACE JUMP/WALL JUMP · R RELOAD · F USE · GRAPHICS CHANGE RESTARTS');
 
     this.open = false;
     this.shown = 0;
@@ -133,9 +141,19 @@ export class PauseMenu {
   }
 
   setQuality(name) {
+    const previous = this.ctx.config.quality;
     try {
       this.ctx.config.setQuality(name);
       this.ctx.events.emit('ui:quality', { quality: name });
+      // Renderer features (TAA, AO, SSR, shadows) are selected during init.
+      // Restart with the chosen preset so the menu actually applies the full
+      // preset instead of only changing a few live numeric budgets.
+      if (name !== previous && typeof location !== 'undefined') {
+        const params = new URLSearchParams(location.search);
+        params.set('q', name);
+        location.search = params.toString();
+        return;
+      }
     } catch (err) {
       console.warn('[ui] quality switch failed', err);
     }
@@ -149,6 +167,7 @@ export class PauseMenu {
     for (const [b, v] of this.invBtns) b.classList.toggle('on', !!cfg.invertY === v);
     this.sens?.set((cfg.sensitivity ?? 0.0022) / 0.0022);
     this.fov?.set(cfg.fov ?? 80);
+    this.motion?.set(cfg.cameraMotionScale ?? 0.85);
   }
 
   toggle() {

@@ -88,6 +88,8 @@ export const DEFAULTS = {
   adsFovScale: 0.72,
   sensitivity: 0.0022,
   adsSensScale: 0.65,
+  /** Global scale for camera bob, roll, breathing and shake (0 = steady). */
+  cameraMotionScale: 0.85,
   invertY: false,
   exposure: 1.0,
   /** Capture mode disables anything nondeterministic so screenshots are stable. */
