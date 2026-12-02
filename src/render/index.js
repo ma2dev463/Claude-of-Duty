@@ -219,7 +219,7 @@ export class RenderSystem {
     // afternoon. Daylight shots meter between -1 and -2.1, so this only ever
     // binds after dark.
     this.exposure.setLimits(-4.3, 20);
-    this.lut = createGradeLut('default');
+    this.lut = createGradeLut('hero');
     this.composite = createComposite(this.lut);
     this.viewComposite = createViewComposite();
     this.fxaa = q.taa ? null : createFxaa();
