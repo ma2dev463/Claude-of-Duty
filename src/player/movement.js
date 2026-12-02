@@ -672,7 +672,7 @@ export class Movement {
   }
 
   /**
-   * Air control: a quarter of ground authority, and it may only add speed along
+   * Air control: moderate ground authority, and it may only add speed along
    * the wish direction up to `airSpeedCap`. Existing momentum (a slide-cancel
    * launch, say) is preserved — you can steer it but not amplify it.
    */
