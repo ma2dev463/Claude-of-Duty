@@ -14,8 +14,9 @@ npm install
 npm run dev          # http://127.0.0.1:5173
 ```
 
-Click the canvas to lock the cursor. WASD move, mouse aim, LMB fire, RMB ADS,
-R reload, Shift sprint, Ctrl crouch, Space jump, Q/E lean, Esc release.
+Click the canvas to lock the cursor. WASD move, mouse look, Shift sprint,
+Ctrl/C crouch (tap while moving to slide), Space jump or wall-jump, H grapple,
+Q/E lean, Esc release the cursor.
 
 ## What's in it
 
