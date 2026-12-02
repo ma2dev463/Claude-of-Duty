@@ -759,7 +759,8 @@ export class Movement {
         origin.set(this.position.x, this.position.y + this.eyeHeight, this.position.z);
         const cp = Math.cos(this.pitch);
         dir.set(-Math.sin(this.yaw) * cp, Math.sin(this.pitch), -Math.cos(this.yaw) * cp).normalize();
-        const hit = this.physics.raycast(origin, dir, G.range);
+        // Static-world-only ray: do not let the player's own capsule become the hook target.
+        const hit = this.physics.raycast(origin, dir, G.range, this.physics.MASK.WORLD);
         if (hit?.hit && hit.distance > 2.2) {
           this.grappleAnchor.copy(hit.point);
           this.grappleLength = Math.max(3.0, hit.distance - G.slack);
