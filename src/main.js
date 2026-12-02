@@ -30,6 +30,13 @@ const config = createConfig({
 });
 
 const canvas = document.getElementById('game');
+const bootScreen = document.getElementById('boot-screen');
+const bootStatus = document.getElementById('boot-status');
+const setBootStatus = (message) => {
+  if (bootStatus) bootStatus.textContent = message;
+};
+const finishBoot = () => bootScreen?.classList.add('boot-ready');
+setBootStatus('Building map and loading city assets…');
 
 const engine = new Engine({ canvas, config });
 
@@ -76,6 +83,7 @@ const shotApi = installShotApi(engine, { capture, lockstep });
 // lockstep in src/dev/shots.js; (2) `will-change: transform` on the compass strip
 // cached a composited-layer raster taken at a wall-clock-dependent moment — fixed
 // in src/ui/style.js.
+setBootStatus('Preloading graphics…');
 const warmup = params.get('prewarm') === '0' ? { ok: false, reason: 'disabled by ?prewarm=0' } : await prewarm(engine);
 console.info('[boot] prewarm', warmup);
 window.__PREWARM__ = warmup;
@@ -91,11 +99,13 @@ engine.start();
 const BOOT_FRAMES = 3;
 if (lockstep) {
   await shotApi.pump(BOOT_FRAMES);
+  finishBoot();
   window.__READY__ = true;
 } else {
   let warm = 0;
   const readyProbe = () => {
     if (++warm >= BOOT_FRAMES) {
+      finishBoot();
       window.__READY__ = true;
       return;
     }
