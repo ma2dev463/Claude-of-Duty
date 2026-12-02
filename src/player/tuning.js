@@ -8,7 +8,7 @@
  *   tactical sprint   275 u/s  -> 8.38 m/s
  *   crouch walk        80 u/s  -> 2.44 m/s
  *   prone              33 u/s  -> 1.01 m/s
- *   jump apex         ~39 u    -> 0.60 m   (with 800 u/s^2 -> ~20.6 m/s^2 gravity)
+ *   jump apex         ~0.82 m (tuned for freer rooftop traversal)
  *   slide burst       290 u/s  -> 8.84 m/s, ~0.9 s to bleed out
  *   stance change      ~0.2 s  crouch<->stand, ~0.75 s to/from prone
  *
