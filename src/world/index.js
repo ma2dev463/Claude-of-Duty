@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Assembler } from './builder.js';
 import { BUILDINGS, STREET, SET_PIECES, GATE } from './layout.js';
 import { buildGround } from './ground.js';
+import { preloadCityAssets } from './assets.js';
 import { buildBuilding, collapseRoof } from './buildings.js';
 import { registerProps } from './props.js';
 import {
@@ -19,10 +20,10 @@ import {
  * WORLD — level geometry, the modular building kit, props, set dressing and
  * static collision.
  *
- * A ~120 x 120 m Middle-Eastern market street: one main street with a plaza,
- * flanking alleys, eighteen buildings (three of them enterable and furnished
- * across multiple floors), an arched gate closing the vista, and several
- * thousand props. Nothing is loaded from disk — every vertex is generated here.
+ * A ~150 x 150 m Middle-Eastern market district: one main street with a plaza,
+ * flanking alleys, eighteen authored buildings, an arched gate and instanced
+ * dressing. Five lightweight CC0 GLB city landmarks are preloaded during init
+ * and included in the static collision BVH before gameplay starts.
  *
  * HOW IT FITS TOGETHER
  *   layout.js     the map: footprints, facade programmes, set-piece positions
@@ -136,6 +137,7 @@ export class WorldSystem {
     this._addLights(A);
 
     A.finalize(this.root, physics);
+    await preloadCityAssets({ root: this.root, physics, assembler: A });
     A.releaseCache();
 
     // -------------------------------------------------------------- queries --
@@ -147,8 +149,8 @@ export class WorldSystem {
       tag,
     }));
     this.bounds = new THREE.Box3(
-      new THREE.Vector3(-62, -2, -62),
-      new THREE.Vector3(62, 26, 62)
+      new THREE.Vector3(-80, -2, -80),
+      new THREE.Vector3(80, 46, 80)
     ).applyMatrix4(A.xform);
     this.stats = A.stats;
 

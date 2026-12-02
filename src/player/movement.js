@@ -83,7 +83,6 @@ export class Movement {
     this._slideSide = 1;
     this._mantleCooldown = 0;
     this._wallJumpCooldown = 0;
-    this._wallJumpsUsed = 0;
     this._ledgeProbeTimer = 0;
     this._stepDistance = 0;
     this._bobDistance = 0;
@@ -102,6 +101,7 @@ export class Movement {
     this.cmd = {
       moveX: 0, moveY: 0,
       jump: false, jumpHeld: false,
+      grapplePressed: false,
       crouchPressed: false, cronePressed: false, pronePressed: false,
       sprintHeld: false, sprintPressed: false,
       leanL: false, leanR: false,
@@ -109,8 +109,28 @@ export class Movement {
     };
     this._cmdFrame = -1;
     this._prevHeld = {
-      jump: false, crouch: false, prone: false, sprint: false,
+      jump: false, crouch: false, prone: false, sprint: false, grapple: false,
     };
+
+    // Grapple is a movement tool: a ray-selected anchor pulls the capsule
+    // toward rooftops and lets the player redirect momentum before release.
+    this.grappleActive = false;
+    this.grappleAnchor = new THREE.Vector3();
+    this.grappleLength = 0;
+    this.grappleTime = 0;
+    this.grappleLine = null;
+    if (ctx.scene) {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+      const material = new THREE.LineBasicMaterial({
+        color: 0x66dcff, transparent: true, opacity: 0.82, depthWrite: false,
+      });
+      this.grappleLine = new THREE.Line(geometry, material);
+      this.grappleLine.name = 'player-grapple-tether';
+      this.grappleLine.frustumCulled = false;
+      this.grappleLine.visible = false;
+      ctx.scene.add(this.grappleLine);
+    }
 
     // ---- interpolation for the camera ----------------------------------
     this.prevPosition = new THREE.Vector3();
@@ -130,8 +150,6 @@ export class Movement {
     this._wish = new THREE.Vector3();
     this._p0 = new THREE.Vector3();
     this._p1 = new THREE.Vector3();
-    this._wallDir = new THREE.Vector3();
-    this._wallNormal = new THREE.Vector3();
     this._prevVy = 0;
   }
 
@@ -163,6 +181,12 @@ export class Movement {
   dispose() {
     if (this.character && this.physics) this.physics.removeCharacter(this.character);
     this.character = null;
+    if (this.grappleLine) {
+      this.ctx.scene?.remove(this.grappleLine);
+      this.grappleLine.geometry.dispose();
+      this.grappleLine.material.dispose();
+      this.grappleLine = null;
+    }
   }
 
   get stanceDef() {
@@ -193,11 +217,12 @@ export class Movement {
     if (!this.controlEnabled) {
       cmd.moveX = 0; cmd.moveY = 0;
       cmd.jump = false; cmd.jumpHeld = false;
+      cmd.grapplePressed = false;
       cmd.crouchPressed = false; cmd.pronePressed = false;
       cmd.sprintHeld = false; cmd.sprintPressed = false;
       cmd.leanL = false; cmd.leanR = false;
       cmd.ads = false;
-      prev.jump = prev.crouch = prev.prone = prev.sprint = false;
+      prev.jump = prev.crouch = prev.prone = prev.sprint = prev.grapple = false;
       return;
     }
 
@@ -206,12 +231,14 @@ export class Movement {
     cmd.moveY = cmd.y;
 
     const jump = input.action('jump');
+    const grapple = input.action('grapple');
     const crouch = input.action('crouch');
     const prone = input.action('prone');
     const sprint = input.action('sprint') || Math.abs(this.ctx.input.stick.moveY) > 0.92;
 
     cmd.jump = jump && !prev.jump;
     cmd.jumpHeld = jump;
+    cmd.grapplePressed = grapple && !prev.grapple;
     cmd.crouchPressed = crouch && !prev.crouch;
     cmd.pronePressed = prone && !prev.prone;
     cmd.sprintHeld = sprint;
@@ -221,6 +248,7 @@ export class Movement {
     cmd.ads = input.ads;
 
     prev.jump = jump;
+    prev.grapple = grapple;
     prev.crouch = crouch;
     prev.prone = prone;
     prev.sprint = sprint;
@@ -254,6 +282,7 @@ export class Movement {
       this._edgeFrame = frame;
     } else {
       cmd.jump = false;
+      cmd.grapplePressed = false;
       cmd.crouchPressed = false;
       cmd.pronePressed = false;
       cmd.sprintPressed = false;
@@ -301,7 +330,8 @@ export class Movement {
     this._updateStance(cmd, rawInput);
     this._updateSprint(cmd, rawInput, forwardIntent);
     this._updateSlide(cmd, h, wish, wishLen);
-    const jumped = this._tryWallJump(cmd) || this._updateJump(cmd);
+    const jumped = this._updateJump(cmd);
+    this._updateGrapple(h, cmd);
 
     // ---- integrate velocity ---------------------------------------------
     const v = this.velocity;
@@ -354,7 +384,6 @@ export class Movement {
     this._ledgeProbeTimer = Math.max(0, this._ledgeProbeTimer - h);
     this._leanProbeTimer = Math.max(0, this._leanProbeTimer - h);
     if (this.grounded) {
-      this._wallJumpsUsed = 0;
       this._coyote = MOVE.coyoteTime;
       this.groundTime += h;
       this.airTime = 0;
@@ -456,7 +485,7 @@ export class Movement {
       const fast = Math.hypot(v.x, v.z);
       const canStart =
         cmd.crouchPressed &&
-        this.sprinting &&
+        (this.sprinting || fast >= MOVE.slide.minSpeedToStart) &&
         c.grounded &&
         fast >= MOVE.slide.minSpeedToStart &&
         this._slideCooldown <= 0 &&
@@ -590,6 +619,26 @@ export class Movement {
     if (this._jumpBuffer <= 0) return false;
     if (this._jumpCooldown > 0) return false;
     const c = this.character;
+    if (!c.grounded && c.touchingWall && this._wallJumpCooldown <= 0) {
+      const n = c.wallNormal;
+      const nl = Math.hypot(n.x, n.z);
+      if (nl > 0.35) {
+        const v = this.velocity;
+        v.x += (n.x / nl) * MOVE.wallJump.push;
+        v.z += (n.z / nl) * MOVE.wallJump.push;
+        v.y = MOVE.wallJump.vertical;
+        this._jumpBuffer = 0;
+        this._jumpCooldown = MOVE.jumpCooldown;
+        this._wallJumpCooldown = MOVE.wallJump.cooldown;
+        this._coyote = 0;
+        this.grounded = false;
+        c.grounded = false;
+        c.touchingWall = false;
+        this.jumped = true;
+        this._setState('jump');
+        return true;
+      }
+    }
     if (!c.grounded && this._coyote <= 0) return false;
 
     // You stand up before you jump; if a ceiling forbids it, you do not jump.
@@ -614,58 +663,6 @@ export class Movement {
     this.character.grounded = false;
     this.jumped = true;
     this._setState('jump');
-  }
-
-  /**
-   * Wall jump: jump again while airborne beside a solid wall. Four short
-   * horizontal probes allow the player to launch away from side/back walls,
-   * not only the wall directly in front of the camera. Physics owns collision.
-   */
-  _tryWallJump(cmd) {
-    const W = MOVE.wallJump;
-    const c = this.character;
-    if (!cmd.jump || this._jumpBuffer <= 0 || c.grounded || this._coyote > 0) return false;
-    if (this.sliding || this.mantleMotion.active || this._wallJumpCooldown > 0) return false;
-    if (this._wallJumpsUsed >= W.maxPerAir) return false;
-
-    this._p0.set(c.position.x, c.position.y + this.stanceDef.height * 0.58, c.position.z);
-    let bestDistance = W.probeDistance + 1;
-    let found = false;
-    for (let i = 0; i < 4; i++) {
-      if (i === 0) this._wallDir.copy(this._fwd);
-      else if (i === 1) this._wallDir.copy(this._fwd).negate();
-      else if (i === 2) this._wallDir.copy(this._right);
-      else this._wallDir.copy(this._right).negate();
-
-      const hit = this.physics.raycast(this._p0, this._wallDir, W.probeDistance, this.physics.MASK.WORLD);
-      if (!hit.hit || Math.abs(hit.normal.y) > 0.32 || hit.distance >= bestDistance) continue;
-      bestDistance = hit.distance;
-      this._wallNormal.copy(hit.normal);
-      found = true;
-    }
-    if (!found) return false;
-
-    const v = this.velocity;
-    v.x = this._wallNormal.x * W.push + v.x * W.momentumCarry;
-    v.z = this._wallNormal.z * W.push + v.z * W.momentumCarry;
-    const horizontal = Math.hypot(v.x, v.z);
-    const cap = MOVE.sprintSpeed * 1.18;
-    if (horizontal > cap) {
-      const scale = cap / horizontal;
-      v.x *= scale;
-      v.z *= scale;
-    }
-    v.y = JUMP_SPEED * W.verticalScale;
-    this._jumpBuffer = 0;
-    this._jumpCooldown = MOVE.jumpCooldown;
-    this._wallJumpCooldown = W.cooldown;
-    this._wallJumpsUsed++;
-    this._coyote = 0;
-    this.grounded = false;
-    c.grounded = false;
-    this.jumped = true;
-    this._setState('jump');
-    return true;
   }
 
   /* ==================================================================== */
@@ -745,6 +742,73 @@ export class Movement {
     const gain = accel < add ? accel : add;
     v.x += wish.x * gain;
     v.z += wish.z * gain;
+  }
+
+  /* ==================================================================== */
+  /* grapple                                                              */
+  /* ==================================================================== */
+
+  _updateGrapple(h, cmd) {
+    const G = MOVE.grapple;
+    if (cmd.grapplePressed) {
+      if (this.grappleActive) {
+        this.grappleActive = false;
+      } else if (this.physics) {
+        const origin = this._grappleOrigin ?? (this._grappleOrigin = new THREE.Vector3());
+        const dir = this._grappleDir ?? (this._grappleDir = new THREE.Vector3());
+        origin.set(this.position.x, this.position.y + this.eyeHeight, this.position.z);
+        const cp = Math.cos(this.pitch);
+        dir.set(-Math.sin(this.yaw) * cp, Math.sin(this.pitch), -Math.cos(this.yaw) * cp).normalize();
+        // Static-world-only ray: do not let the player's own capsule become the hook target.
+        const hit = this.physics.raycast(origin, dir, G.range, this.physics.MASK.WORLD);
+        if (hit?.hit && hit.distance > 2.2) {
+          this.grappleAnchor.copy(hit.point);
+          this.grappleLength = Math.max(3.0, hit.distance - G.slack);
+          this.grappleTime = 0;
+          this.grappleActive = true;
+        }
+      }
+    }
+
+    if (!this.grappleActive) {
+      if (this.grappleLine) this.grappleLine.visible = false;
+      return;
+    }
+    this.grappleTime += h;
+    if (this.grappleTime >= G.maxTime) {
+      this.grappleActive = false;
+      return;
+    }
+
+    const to = this._grappleDir ?? (this._grappleDir = new THREE.Vector3());
+    to.subVectors(this.grappleAnchor, this.position);
+    const distance = to.length();
+    if (distance < 2.0) {
+      this.grappleActive = false;
+      if (this.grappleLine) this.grappleLine.visible = false;
+      return;
+    }
+    to.multiplyScalar(1 / distance);
+
+    const v = this.velocity;
+    if (distance > this.grappleLength - 0.25) {
+      // Pull toward the anchor while preserving a clean rope-like outward
+      // constraint, so the hook can lift, swing, and carry momentum.
+      v.addScaledVector(to, G.accel * h);
+      const radial = v.dot(to);
+      if (distance > this.grappleLength && radial < 0) {
+        v.addScaledVector(to, -radial);
+      }
+      const speed = v.length();
+      if (speed > G.maxSpeed) v.multiplyScalar(G.maxSpeed / speed);
+    }
+    if (this.grappleLine) {
+      const attr = this.grappleLine.geometry.getAttribute('position');
+      attr.setXYZ(0, this.position.x, this.position.y + this.eyeHeight, this.position.z);
+      attr.setXYZ(1, this.grappleAnchor.x, this.grappleAnchor.y, this.grappleAnchor.z);
+      attr.needsUpdate = true;
+      this.grappleLine.visible = true;
+    }
   }
 
   /* ==================================================================== */

@@ -20,7 +20,7 @@ import { UNITS } from '../core/config.js';
 import { DEG } from './springs.js';
 
 export const GRAVITY = UNITS.gravity; // negative
-export const JUMP_APEX = 0.82; // higher, more expressive traversal arc
+export const JUMP_APEX = 1.22; // higher arc for rooftop routes and wall-jumps // higher, more expressive traversal arc
 /** v = sqrt(2 g h) — solved from the apex so tuning the apex is meaningful. */
 export const JUMP_SPEED = Math.sqrt(2 * Math.abs(GRAVITY) * JUMP_APEX);
 
@@ -71,9 +71,13 @@ export const MOVE = {
   /** Extra braking when the stick is released entirely. */
   stopDecel: 30,
   /** Air control: a quarter of ground authority, and it cannot add speed. */
-  airAccelScale: 0.42, // stronger mid-air steering for flow routes
-  airSpeedCap: 5.4, // preserve more momentum while redirecting in air
+  airAccelScale: 0.62, // responsive steering for extended parkour routes
+  airSpeedCap: 7.8, // preserve momentum while allowing rooftop redirects
   terminalSpeed: 55,
+
+  /** Wall-jump and grapple traversal; values are in metres and m/s. */
+  wallJump: { vertical: 8.9, push: 5.2, cooldown: 0.22 },
+  grapple: { range: 58, accel: 27, maxSpeed: 24, maxTime: 4.2, slack: 2.4 },
 
   /** Grace windows that hide input/timing error. */
   coyoteTime: 0.12,
@@ -88,31 +92,22 @@ export const MOVE = {
   sprintForwardDot: 0.55,
   sprintStartDelay: 0.05,
 
-  wallJump: {
-    probeDistance: 0.78,
-    verticalScale: 1.06,
-    push: 5.2,
-    momentumCarry: 0.42,
-    cooldown: 0.16,
-    maxPerAir: 2,
-  },
-
   slide: {
     entrySpeed: 8.84,
     /** Never slower than this on entry, so a slide always feels like a burst. */
-    minEntry: 6.2,
+    minEntry: 4.6,
     /** Speed at which the slide gives up and becomes a crouch walk. */
-    exitSpeed: 2.95,
-    duration: 0.9,
+    exitSpeed: 2.55,
+    duration: 1.05,
     /**
      * Exponential drag (1/s) plus a linear brake, tuned together so an 8.8 m/s
      * entry bleeds to the exit speed at ~0.8 s on concrete — inside the 0.9 s
      * hard cap, later on smooth surfaces, sooner in sand.
      */
-    drag: 0.75,
+    drag: 0.68,
     brake: 0.85,
     cooldown: 0.55,
-    minSpeedToStart: 5.2,
+    minSpeedToStart: 3.35,
     /** Steering authority while sliding — enough to curve, not to turn around. */
     steer: 3.3, // more readable curved slides
     /** Downhill acceleration keeps slides alive on ramps. */
