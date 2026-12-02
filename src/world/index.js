@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Assembler } from './builder.js';
 import { BUILDINGS, STREET, SET_PIECES, GATE } from './layout.js';
 import { buildGround } from './ground.js';
+import { preloadCityAssets } from './assets.js';
 import { buildBuilding, collapseRoof } from './buildings.js';
 import { registerProps } from './props.js';
 import {
@@ -136,6 +137,7 @@ export class WorldSystem {
     this._addLights(A);
 
     A.finalize(this.root, physics);
+    await preloadCityAssets({ root: this.root, physics, assembler: A });
     A.releaseCache();
 
     // -------------------------------------------------------------- queries --
