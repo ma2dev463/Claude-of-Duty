@@ -21,9 +21,9 @@ import {
  * static collision.
  *
  * A ~120 x 120 m Middle-Eastern market street: one main street with a plaza,
- * flanking alleys, eighteen buildings (three of them enterable and furnished
- * across multiple floors), an arched gate closing the vista, and several
- * thousand props. Nothing is loaded from disk — every vertex is generated here.
+ * flanking alleys, eighteen authored buildings, an arched gate and instanced
+ * dressing. Five lightweight CC0 GLB city landmarks are preloaded during init
+ * and included in the static collision BVH before gameplay starts.
  *
  * HOW IT FITS TOGETHER
  *   layout.js     the map: footprints, facade programmes, set-piece positions
