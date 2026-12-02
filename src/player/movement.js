@@ -641,6 +641,18 @@ export class Movement {
     }
     if (!c.grounded && this._coyote <= 0) return false;
 
+    // A sprint jump is a normal jump with the sprint state released. Clear
+    // sprint/tactical-sprint before changing vertical velocity so sprint
+    // transitions cannot interfere with the takeoff frame; horizontal
+    // momentum is intentionally preserved.
+    if (this.sprinting) {
+      this.sprinting = false;
+      this.tacticalSprint = false;
+      this._sprintHoldTime = 0;
+      this._tacSprintTime = 0;
+      this._tacSprintRequested = false;
+    }
+
     // You stand up before you jump; if a ceiling forbids it, you do not jump.
     if (this.stance !== 'stand') {
       if (!c.canFit(STANCE.stand.height)) return false;
