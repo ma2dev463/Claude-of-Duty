@@ -84,6 +84,20 @@ export const GRADE_PRESETS = {
   },
 };
 
+// A punchier hero-action grade: richer midtone colour and cooler shadow depth,
+// while retaining the default's highlight shoulder and neutral skin/stone values.
+GRADE_PRESETS.hero = {
+  ...GRADE_PRESETS.default,
+  slope: [1.01, 1.0, 0.99],
+  offset: [-0.003, -0.002, 0.006],
+  shadowTint: [-0.006, 0.012, 0.038],
+  highlightTint: [0.035, 0.018, -0.008],
+  saturation: 1.28,
+  contrast: 1.24,
+  highlightDesat: 0.08,
+  toe: 0.006,
+};
+
 /**
  * Shoulder constants for a preset: knee, softness, and the normaliser that
  * makes the curve land on 1.0 at input 1.0.
