@@ -2207,7 +2207,7 @@ export function buildGate(A, rng) {
  * distant infill so the playable 120 m reads as part of a bigger town.
  */
 export function buildPerimeter(A, rng) {
-  const R = 58;
+  const R = 76;
   const segs = [
     // [x0,z0,x1,z1] runs of compound wall
     [-R, -R, R, -R],
