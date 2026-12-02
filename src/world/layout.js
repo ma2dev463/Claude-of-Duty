@@ -14,8 +14,8 @@ export const STREET = {
   halfWidth: 4.5, // asphalt
   kerb: 6.5, // building line
   walkH: 0.145,
-  zMin: -58,
-  zMax: 46,
+  zMin: -70,
+  zMax: 62,
 };
 
 /** Alleys and open ground, as rects [x0, z0, x1, z1]. */
