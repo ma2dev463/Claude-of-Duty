@@ -17,11 +17,16 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const BASE = 'https://cdn.jsdelivr.net/gh/kayquer/kit-cidade-lowpoly@d9de7e25d476d8b8572971840b129c28a68e9cf7/models/';
 
 const LANDMARKS = [
-  { file: 'residencial/predio_alto.glb', x: -38, z: 39, height: 25, yaw: 0.2 },
-  { file: 'residencial/predio_apartamentos.glb', x: 38, z: 39, height: 21, yaw: -0.4 },
-  { file: 'comercial/escritorio.glb', x: -39, z: -37, height: 23, yaw: 0.7 },
-  { file: 'comercial/hotel.glb', x: 39, z: -37, height: 22, yaw: -0.8 },
-  { file: 'comercial/mercado.glb', x: 31, z: -1, height: 11, yaw: 0.3 },
+  // Four high-rise landmarks create a taller skyline and long upward hook lines.
+  { file: 'residencial/predio_alto.glb', x: -38, z: 39, height: 38, yaw: 0.2 },
+  { file: 'residencial/predio_apartamentos.glb', x: 38, z: 39, height: 34, yaw: -0.4 },
+  { file: 'comercial/escritorio.glb', x: -39, z: -37, height: 37, yaw: 0.7 },
+  { file: 'comercial/hotel.glb', x: 39, z: -37, height: 40, yaw: -0.8 },
+  { file: 'comercial/mercado.glb', x: 31, z: -1, height: 15, yaw: 0.3 },
+  // Two outer towers make the playable district feel broader and add alternate
+  // grapple targets instead of forcing every route through the central street.
+  { file: 'residencial/predio_alto.glb', x: -51, z: 1, height: 35, yaw: 0.45 },
+  { file: 'comercial/hotel.glb', x: 51, z: 1, height: 36, yaw: -0.35 },
 ];
 
 function setBootMessage(message) {
