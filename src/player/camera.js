@@ -140,7 +140,8 @@ export class CameraRig {
     const t = clamp01((speed - L.minSpeed) / (L.fullSpeed - L.minSpeed));
     if (t <= 0) return 0;
     // Perceptual curve: a 3 m/s landing should still be felt a little.
-    const mag = Math.pow(t, 0.72);
+    const motionScale = clamp(this.ctx.config.cameraMotionScale ?? 1, 0, 1.5);
+    const mag = Math.pow(t, 0.72) * motionScale;
     this.dip.impulse(-L.dipImpulse * mag);
     this.recoilPitch.kick(L.pitch * mag);
     this.recoilRoll.kick(L.roll * mag * (this.slideSide || 1));
@@ -158,8 +159,9 @@ export class CameraRig {
 
   onSlideStart(side) {
     this.slideSide = side || 1;
-    this.dip.impulse(-0.9);
-    this.addTrauma(0.12);
+    const motionScale = clamp(this.ctx.config.cameraMotionScale ?? 1, 0, 1.5);
+    this.dip.impulse(-0.9 * motionScale);
+    this.addTrauma(0.12 * motionScale);
   }
 
   /* ==================================================================== */
@@ -266,8 +268,8 @@ export class CameraRig {
     // capsule probe, not from the bob basis).
     const lateral = bobX + shakeX;
     const vertical = bobY + this.dip.value + this.step.value + shakeY + mantleY + breathPos
-      - this.slideBlend * 0.1;
-    const forward = bobZ + this.punch.value + mantleFwd + this.slideBlend * 0.045;
+      - this.slideBlend * 0.1 * motionScale;
+    const forward = bobZ + this.punch.value + mantleFwd + this.slideBlend * 0.045 * motionScale;
 
     this.offset.set(0, 0, 0);
     this.offset.addScaledVector(this._right, lateral);
