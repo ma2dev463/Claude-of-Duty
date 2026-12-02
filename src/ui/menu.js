@@ -56,6 +56,13 @@ export class PauseMenu {
       return String(v | 0);
     });
 
+    // ---- camera motion --------------------------------------------------
+    this.motion = this._slider('Camera Motion', 0, 1.5, 0.05, (v) => {
+      this.ctx.config.cameraMotionScale = v;
+      this.ctx.events.emit('ui:setting', { key: 'cameraMotionScale', value: v });
+      return v.toFixed(2);
+    });
+
     // ---- invert look -----------------------------------------------------
     const invRow = this._row('Invert Look');
     const invSeg = el('div', 'ow-seg', invRow);
@@ -84,6 +91,7 @@ export class PauseMenu {
     reset.addEventListener('click', () => {
       this.sens.set(1);
       this.fov.set(80);
+      this.motion.set(0.85);
       this.ctx.config.invertY = false;
       this.setQuality('ultra');
     });
@@ -149,6 +157,7 @@ export class PauseMenu {
     for (const [b, v] of this.invBtns) b.classList.toggle('on', !!cfg.invertY === v);
     this.sens?.set((cfg.sensitivity ?? 0.0022) / 0.0022);
     this.fov?.set(cfg.fov ?? 80);
+    this.motion?.set(cfg.cameraMotionScale ?? 0.85);
   }
 
   toggle() {
