@@ -638,7 +638,7 @@ export class Movement {
       else this._wallDir.copy(this._right).negate();
 
       const hit = this.physics.raycast(this._p0, this._wallDir, W.probeDistance, this.physics.MASK.WORLD);
-      if (!hit.hit || hit.normal.y > 0.32 || hit.distance >= bestDistance) continue;
+      if (!hit.hit || Math.abs(hit.normal.y) > 0.32 || hit.distance >= bestDistance) continue;
       bestDistance = hit.distance;
       this._wallNormal.copy(hit.normal);
       found = true;
