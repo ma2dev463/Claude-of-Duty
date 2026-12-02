@@ -33,13 +33,17 @@ export async function preloadCityAssets({ root, physics, assembler }) {
   const loader = new GLTFLoader();
   const assetRoot = new THREE.Group();
   assetRoot.name = 'preloaded-city-landmarks';
+  let completed = 0;
   const models = await Promise.all(
-    LANDMARKS.map(async (item, i) => {
-      setBootMessage(`Loading city assets ${i + 1}/${LANDMARKS.length}…`);
+    LANDMARKS.map(async (item) => {
       try {
         const gltf = await loader.loadAsync(BASE + item.file);
+        completed++;
+        setBootMessage(`Loaded city assets ${completed}/${LANDMARKS.length}…`);
         return { item, model: gltf.scene };
       } catch (error) {
+        completed++;
+        setBootMessage(`Loading city assets ${completed}/${LANDMARKS.length}…`);
         console.warn(`[world] city asset skipped: ${item.file}`, error);
         return null;
       }
