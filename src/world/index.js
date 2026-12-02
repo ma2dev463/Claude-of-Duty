@@ -150,7 +150,7 @@ export class WorldSystem {
     }));
     this.bounds = new THREE.Box3(
       new THREE.Vector3(-62, -2, -62),
-      new THREE.Vector3(62, 26, 62)
+      new THREE.Vector3(62, 46, 62)
     ).applyMatrix4(A.xform);
     this.stats = A.stats;
 
