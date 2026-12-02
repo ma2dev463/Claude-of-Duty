@@ -83,7 +83,7 @@ import { Movement } from './movement.js';
 import { CameraRig } from './camera.js';
 import { Health } from './health.js';
 import { LowHealthPass } from './lowhealth.js';
-import { STANCE, MOVE, CAMERA, HEALTH, FOOTSTEP, JUMP_SPEED } from './tuning.js';
+import { STANCE, MOVE, CAMERA, HEALTH, FOOTSTEP, JUMP_SPEED, JUMP_APEX } from './tuning.js';
 import { clamp, clamp01, lerp, approach, DEG } from './springs.js';
 
 export class PlayerSystem {
@@ -192,7 +192,7 @@ export class PlayerSystem {
     console.info(
       `[player] spawn ${spawn.feet.x.toFixed(1)}, ${spawn.feet.y.toFixed(2)}, ` +
       `${spawn.feet.z.toFixed(1)} · walk ${STANCE.stand.speed} sprint ${MOVE.sprintSpeed} ` +
-      `tac ${MOVE.tacSprintSpeed} m/s · jump ${JUMP_SPEED.toFixed(2)} m/s (apex 0.60 m)`
+      `tac ${MOVE.tacSprintSpeed} m/s · jump ${JUMP_SPEED.toFixed(2)} m/s (apex ${JUMP_APEX.toFixed(2)} m)`
     );
   }
 
