@@ -36,12 +36,21 @@ export async function preloadCityAssets({ root, physics, assembler }) {
   const models = await Promise.all(
     LANDMARKS.map(async (item, i) => {
       setBootMessage(`Loading city assets ${i + 1}/${LANDMARKS.length}…`);
-      const gltf = await loader.loadAsync(BASE + item.file);
-      return { item, model: gltf.scene };
+      try {
+        const gltf = await loader.loadAsync(BASE + item.file);
+        return { item, model: gltf.scene };
+      } catch (error) {
+        console.warn(`[world] city asset skipped: ${item.file}`, error);
+        return null;
+      }
     })
   );
 
-  for (const { item, model } of models) {
+  let loadedCount = 0;
+  for (const entry of models) {
+    if (!entry) continue;
+    const { item, model } = entry;
+    loadedCount++;
     model.name = item.file.split('/').pop().replace('.glb', '');
     model.updateMatrixWorld(true);
 
@@ -74,6 +83,6 @@ export async function preloadCityAssets({ root, physics, assembler }) {
   physics.addStaticGroup(assetRoot, 'concrete');
   physics.rebuildStatic();
 
-  console.info(`[world] preloaded ${models.length} CC0 city landmarks`);
+  console.info(`[world] preloaded ${loadedCount}/${LANDMARKS.length} CC0 city landmarks`);
   return assetRoot;
 }
