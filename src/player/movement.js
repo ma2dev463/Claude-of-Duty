@@ -82,6 +82,8 @@ export class Movement {
     this._slideDirZ = 1;
     this._slideSide = 1;
     this._mantleCooldown = 0;
+    this._wallJumpCooldown = 0;
+    this._wallJumpsUsed = 0;
     this._ledgeProbeTimer = 0;
     this._stepDistance = 0;
     this._bobDistance = 0;
@@ -128,6 +130,8 @@ export class Movement {
     this._wish = new THREE.Vector3();
     this._p0 = new THREE.Vector3();
     this._p1 = new THREE.Vector3();
+    this._wallDir = new THREE.Vector3();
+    this._wallNormal = new THREE.Vector3();
     this._prevVy = 0;
   }
 
@@ -297,7 +301,7 @@ export class Movement {
     this._updateStance(cmd, rawInput);
     this._updateSprint(cmd, rawInput, forwardIntent);
     this._updateSlide(cmd, h, wish, wishLen);
-    const jumped = this._updateJump(cmd);
+    const jumped = this._tryWallJump(cmd) || this._updateJump(cmd);
 
     // ---- integrate velocity ---------------------------------------------
     const v = this.velocity;
@@ -344,11 +348,13 @@ export class Movement {
     this._jumpCooldown = Math.max(0, this._jumpCooldown - h);
     this._slideCooldown = Math.max(0, this._slideCooldown - h);
     this._mantleCooldown = Math.max(0, this._mantleCooldown - h);
+    this._wallJumpCooldown = Math.max(0, this._wallJumpCooldown - h);
     this._tacSprintLock = Math.max(0, this._tacSprintLock - h);
     this._footHold = Math.max(0, this._footHold - h);
     this._ledgeProbeTimer = Math.max(0, this._ledgeProbeTimer - h);
     this._leanProbeTimer = Math.max(0, this._leanProbeTimer - h);
     if (this.grounded) {
+      this._wallJumpsUsed = 0;
       this._coyote = MOVE.coyoteTime;
       this.groundTime += h;
       this.airTime = 0;
@@ -608,6 +614,58 @@ export class Movement {
     this.character.grounded = false;
     this.jumped = true;
     this._setState('jump');
+  }
+
+  /**
+   * Wall jump: jump again while airborne beside a solid wall. Four short
+   * horizontal probes allow the player to launch away from side/back walls,
+   * not only the wall directly in front of the camera. Physics owns collision.
+   */
+  _tryWallJump(cmd) {
+    const W = MOVE.wallJump;
+    const c = this.character;
+    if (!cmd.jump || this._jumpBuffer <= 0 || c.grounded || this._coyote > 0) return false;
+    if (this.sliding || this.mantleMotion.active || this._wallJumpCooldown > 0) return false;
+    if (this._wallJumpsUsed >= W.maxPerAir) return false;
+
+    this._p0.set(c.position.x, c.position.y + this.stanceDef.height * 0.58, c.position.z);
+    let bestDistance = W.probeDistance + 1;
+    let found = false;
+    for (let i = 0; i < 4; i++) {
+      if (i === 0) this._wallDir.copy(this._fwd);
+      else if (i === 1) this._wallDir.copy(this._fwd).negate();
+      else if (i === 2) this._wallDir.copy(this._right);
+      else this._wallDir.copy(this._right).negate();
+
+      const hit = this.physics.raycast(this._p0, this._wallDir, W.probeDistance, this.physics.MASK.WORLD);
+      if (!hit.hit || hit.normal.y > 0.32 || hit.distance >= bestDistance) continue;
+      bestDistance = hit.distance;
+      this._wallNormal.copy(hit.normal);
+      found = true;
+    }
+    if (!found) return false;
+
+    const v = this.velocity;
+    v.x = this._wallNormal.x * W.push + v.x * W.momentumCarry;
+    v.z = this._wallNormal.z * W.push + v.z * W.momentumCarry;
+    const horizontal = Math.hypot(v.x, v.z);
+    const cap = MOVE.sprintSpeed * 1.18;
+    if (horizontal > cap) {
+      const scale = cap / horizontal;
+      v.x *= scale;
+      v.z *= scale;
+    }
+    v.y = JUMP_SPEED * W.verticalScale;
+    this._jumpBuffer = 0;
+    this._jumpCooldown = MOVE.jumpCooldown;
+    this._wallJumpCooldown = W.cooldown;
+    this._wallJumpsUsed++;
+    this._coyote = 0;
+    this.grounded = false;
+    c.grounded = false;
+    this.jumped = true;
+    this._setState('jump');
+    return true;
   }
 
   /* ==================================================================== */
