@@ -118,6 +118,19 @@ export class Movement {
     this.grappleAnchor = new THREE.Vector3();
     this.grappleLength = 0;
     this.grappleTime = 0;
+    this.grappleLine = null;
+    if (ctx.scene) {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+      const material = new THREE.LineBasicMaterial({
+        color: 0x66dcff, transparent: true, opacity: 0.82, depthWrite: false,
+      });
+      this.grappleLine = new THREE.Line(geometry, material);
+      this.grappleLine.name = 'player-grapple-tether';
+      this.grappleLine.frustumCulled = false;
+      this.grappleLine.visible = false;
+      ctx.scene.add(this.grappleLine);
+    }
 
     // ---- interpolation for the camera ----------------------------------
     this.prevPosition = new THREE.Vector3();
@@ -168,6 +181,12 @@ export class Movement {
   dispose() {
     if (this.character && this.physics) this.physics.removeCharacter(this.character);
     this.character = null;
+    if (this.grappleLine) {
+      this.ctx.scene?.remove(this.grappleLine);
+      this.grappleLine.geometry.dispose();
+      this.grappleLine.material.dispose();
+      this.grappleLine = null;
+    }
   }
 
   get stanceDef() {
@@ -750,7 +769,10 @@ export class Movement {
       }
     }
 
-    if (!this.grappleActive) return;
+    if (!this.grappleActive) {
+      if (this.grappleLine) this.grappleLine.visible = false;
+      return;
+    }
     this.grappleTime += h;
     if (this.grappleTime >= G.maxTime) {
       this.grappleActive = false;
@@ -762,6 +784,7 @@ export class Movement {
     const distance = to.length();
     if (distance < 2.0) {
       this.grappleActive = false;
+      if (this.grappleLine) this.grappleLine.visible = false;
       return;
     }
     to.multiplyScalar(1 / distance);
@@ -777,6 +800,13 @@ export class Movement {
       }
       const speed = v.length();
       if (speed > G.maxSpeed) v.multiplyScalar(G.maxSpeed / speed);
+    }
+    if (this.grappleLine) {
+      const attr = this.grappleLine.geometry.getAttribute('position');
+      attr.setXYZ(0, this.position.x, this.position.y + this.eyeHeight, this.position.z);
+      attr.setXYZ(1, this.grappleAnchor.x, this.grappleAnchor.y, this.grappleAnchor.z);
+      attr.needsUpdate = true;
+      this.grappleLine.visible = true;
     }
   }
 
