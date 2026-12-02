@@ -1,0 +1,79 @@
+/**
+ * PRELOADED CITY DRESSING
+ *
+ * A small set of static CC0 GLB landmarks from the Low Poly City Kit
+ * (https://github.com/kayquer/kit-cidade-lowpoly, CC0 1.0).
+ * Models are fetched and fully loaded during WorldSystem.init(), before the
+ * engine starts its frame loop. Their materials are then included in the normal
+ * shader pre-warm pass. No model or geometry is created while playing.
+ *
+ * The models are deliberately lightweight skyline / rooftop landmarks. The
+ * existing authored level remains the detailed traversable blockout; these
+ * landmarks add scale and additional grapple/parkour surfaces around its edge.
+ */
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const BASE = 'https://cdn.jsdelivr.net/gh/kayquer/kit-cidade-lowpoly@main/models/';
+
+const LANDMARKS = [
+  { file: 'residencial/predio_alto.glb', x: -38, z: 39, height: 25, yaw: 0.2 },
+  { file: 'residencial/predio_apartamentos.glb', x: 38, z: 39, height: 21, yaw: -0.4 },
+  { file: 'comercial/escritorio.glb', x: -39, z: -37, height: 23, yaw: 0.7 },
+  { file: 'comercial/hotel.glb', x: 39, z: -37, height: 22, yaw: -0.8 },
+  { file: 'comercial/mercado.glb', x: 31, z: -1, height: 11, yaw: 0.3 },
+];
+
+function setBootMessage(message) {
+  const node = document.getElementById('boot-status');
+  if (node) node.textContent = message;
+}
+
+export async function preloadCityAssets({ root, physics, assembler }) {
+  const loader = new GLTFLoader();
+  const assetRoot = new THREE.Group();
+  assetRoot.name = 'preloaded-city-landmarks';
+  const models = await Promise.all(
+    LANDMARKS.map(async (item, i) => {
+      setBootMessage(`Loading city assets ${i + 1}/${LANDMARKS.length}…`);
+      const gltf = await loader.loadAsync(BASE + item.file);
+      return { item, model: gltf.scene };
+    })
+  );
+
+  for (const { item, model } of models) {
+    model.name = item.file.split('/').pop().replace('.glb', '');
+    model.updateMatrixWorld(true);
+
+    const bounds = new THREE.Box3().setFromObject(model);
+    const size = bounds.getSize(new THREE.Vector3());
+    if (!Number.isFinite(size.y) || size.y < 0.001) continue;
+
+    model.scale.setScalar(item.height / size.y);
+    model.updateMatrixWorld(true);
+    const scaledBounds = new THREE.Box3().setFromObject(model);
+    const worldPos = assembler.toWorld(item.x, 0, item.z);
+
+    model.position.set(worldPos.x, -scaledBounds.min.y, worldPos.z);
+    model.rotation.y = item.yaw + (assembler.ry ?? 0);
+    model.traverse((object) => {
+      if (!object.isMesh) return;
+      object.castShadow = false;
+      object.receiveShadow = false;
+      object.frustumCulled = true;
+      object.userData.cityAsset = true;
+    });
+    assetRoot.add(model);
+  }
+
+  root.add(assetRoot);
+  assetRoot.updateMatrixWorld(true);
+
+  // Register every landmark once, then build the static BVH once. This makes
+  // their rooftops/walls available to the existing world collision queries.
+  physics.addStaticGroup(assetRoot, 'concrete');
+  physics.rebuildStatic();
+
+  console.info(`[world] preloaded ${models.length} CC0 city landmarks`);
+  return assetRoot;
+}
