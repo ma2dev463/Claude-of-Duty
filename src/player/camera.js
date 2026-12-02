@@ -175,6 +175,7 @@ export class CameraRig {
     const C = CAMERA;
     const cfg = this.ctx.config;
     const ads = clamp01(m.adsAmount);
+    const motionScale = clamp(cfg.cameraMotionScale ?? 1, 0, 1.5);
 
     // ---- stance / eye height --------------------------------------------
     const targetEye = m.eyeHeight + (m.sliding ? -0.1 : 0);
@@ -195,7 +196,7 @@ export class CameraRig {
     this._right.set(cy, 0, -sy);
 
     // ---- bob -------------------------------------------------------------
-    this._updateBob(dt, m, ads);
+    this._updateBob(dt, m, ads, motionScale);
 
     // ---- springs ---------------------------------------------------------
     this.dip.step(dt);
@@ -210,19 +211,19 @@ export class CameraRig {
 
     // ---- rolls -----------------------------------------------------------
     const R = C.roll;
-    const strafeTarget = -m.cmd.moveX * R.strafe * (m.grounded ? 1 : 0.45) * (1 - 0.6 * ads);
+    const strafeTarget = -m.cmd.moveX * R.strafe * (m.grounded ? 1 : 0.45) * (1 - 0.6 * ads) * motionScale;
     this.strafeRoll = approach(this.strafeRoll, strafeTarget, R.tau, dt);
-    const turnTarget = clamp(m.yawRate * R.yawRate, -R.yawRateMax, R.yawRateMax) * (1 - 0.5 * ads);
+    const turnTarget = clamp(m.yawRate * R.yawRate, -R.yawRateMax, R.yawRateMax) * (1 - 0.5 * ads) * motionScale;
     this.turnRoll = approach(this.turnRoll, turnTarget, R.tau * 1.4, dt);
-    const slideRollTarget = m.sliding ? -this.slideSide * R.slide : 0;
+    const slideRollTarget = m.sliding ? -this.slideSide * R.slide * motionScale : 0;
     this.slideRoll = approach(this.slideRoll, slideRollTarget, 0.1, dt);
-    const airTarget = m.grounded ? 0 : clamp(-m.velocity.y * 0.02, -1, 1) * R.air;
+    const airTarget = m.grounded ? 0 : clamp(-m.velocity.y * 0.02, -1, 1) * R.air * motionScale;
     this.airRoll = approach(this.airRoll, airTarget, 0.22, dt);
 
     // ---- trauma shake ----------------------------------------------------
     const S = C.shake;
     this.trauma = Math.max(0, this.trauma - S.decay * dt);
-    const shake = this.trauma * this.trauma;
+    const shake = this.trauma * this.trauma * motionScale;
     this.shakeTime += dt * S.freq;
     let shakePitch = 0, shakeYaw = 0, shakeRoll = 0, shakeX = 0, shakeY = 0;
     if (shake > 1e-4) {
@@ -236,7 +237,7 @@ export class CameraRig {
     // ---- breathing sway --------------------------------------------------
     const B = C.breath;
     const moveFactor = clamp01(m.horizontalSpeed / 2.2);
-    let amp = B.amp;
+    let amp = B.amp * motionScale;
     amp *= lerp(1, B.adsScale, ads);
     amp *= lerp(1, B.lowHealthScale, 1 - clamp01(health.fraction));
     amp *= lerp(1, B.suppressionScale, clamp01(health.suppression ?? 0));
@@ -246,7 +247,7 @@ export class CameraRig {
     const bB = Math.sin(this.breathPhase * Math.PI * 2 * B.freqB + 1.7);
     const breathPitch = (bA * 0.7 + bB * 0.3) * amp;
     const breathYaw = (bB * 0.75 - bA * 0.25) * amp * 1.15;
-    const breathPos = (bA * 0.6 + bB * 0.4) * B.posAmp * (1 - 0.8 * moveFactor);
+    const breathPos = (bA * 0.6 + bB * 0.4) * B.posAmp * motionScale * (1 - 0.8 * moveFactor);
 
     // ---- mantle ----------------------------------------------------------
     const mm = m.mantleMotion;
@@ -313,7 +314,7 @@ export class CameraRig {
     this.viewKick.punch = this.punch.value;
   }
 
-  _updateBob(dt, m, ads) {
+  _updateBob(dt, m, ads, motionScale = 1) {
     const B = CAMERA.bob;
     const speed = m.horizontalSpeed;
 
@@ -327,7 +328,7 @@ export class CameraRig {
     // faded out in the air and while sliding or aiming.
     let w = Math.min(B.speedCap, Math.pow(speed / 4.57, B.speedExp));
     if (!m.grounded || m.sliding) w = 0;
-    w *= lerp(1, B.adsScale, ads);
+    w *= lerp(1, B.adsScale, ads) * motionScale;
     if (m.stance === 'prone') w *= 0.35;
     this.bobWeight = approach(this.bobWeight, w, B.airFade, dt);
 
