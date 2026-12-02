@@ -95,7 +95,7 @@ export class PauseMenu {
       this.ctx.config.invertY = false;
       this.setQuality('medium');
     });
-    el('div', 'hint', inner, 'ESC RESUME · WASD MOVE · SHIFT SPRINT · R RELOAD · F USE');
+    el('div', 'hint', inner, 'ESC RESUME · WASD MOVE · SHIFT SPRINT · R RELOAD · F USE · GRAPHICS CHANGE RESTARTS');
 
     this.open = false;
     this.shown = 0;
@@ -141,9 +141,19 @@ export class PauseMenu {
   }
 
   setQuality(name) {
+    const previous = this.ctx.config.quality;
     try {
       this.ctx.config.setQuality(name);
       this.ctx.events.emit('ui:quality', { quality: name });
+      // Renderer features (TAA, AO, SSR, shadows) are selected during init.
+      // Restart with the chosen preset so the menu actually applies the full
+      // preset instead of only changing a few live numeric budgets.
+      if (name !== previous && typeof location !== 'undefined') {
+        const params = new URLSearchParams(location.search);
+        params.set('q', name);
+        location.search = params.toString();
+        return;
+      }
     } catch (err) {
       console.warn('[ui] quality switch failed', err);
     }
